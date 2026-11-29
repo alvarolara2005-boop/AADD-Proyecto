@@ -16,14 +16,12 @@ public class Programa {
 		System.out.println("=== PRUEBAS TRICLINIUM ===\n");
 
 		// -------- Inyección de dependencias (AdHoc por defecto) --------
-		//RepositorioRestaurantes rr = new RepositorioRestaurantesAdHoc();
-		//RepositorioPlatos rp = new RepositorioPlatosAdHoc();
+		RepositorioRestaurantes rrAdHoc = new RepositorioRestaurantesAdHoc();
 		FuentePuntosInteres fuente = new FuentePuntosInteresGeoNames(GEONAMES_USER);
-		//ServicioRestaurantes servicio = new ServicioRestaurantesImpl(rr, rp, fuente);
+		ServicioRestaurantes servicioAdHoc = new ServicioRestaurantesImpl(rrAdHoc, fuente);
 
-		//  JPA, si lo queremos lo descmentamos:
+		// JPA, si lo queremos lo descmentamos:
 		RepositorioRestaurantes rr = new RepositorioRestaurantesJPA();
-		//RepositorioPlatos rp = new RepositorioPlatosJPA();
 		ServicioRestaurantes servicio = new ServicioRestaurantesImpl(rr, fuente);
 
 		try {
@@ -102,6 +100,15 @@ public class Programa {
 
 			// 10. Casos de error
 			System.out.println("\n[10] Casos de error...");
+
+			System.out.println("\n[11] Verificación de la variante AdHoc...");
+
+			String idAdHoc = servicioAdHoc.altaRestaurante("Prueba AdHoc", "Tester", "900000000", "Calle Falsa 123",
+					-1.13, 37.98, "Demo", TipoCocina.OTRA, "10:00-22:00");
+			System.out.println("   Alta AdHoc OK -> " + idAdHoc);
+			System.out.println("   Recuperado: " + servicioAdHoc.recuperarRestaurante(idAdHoc).getNombre());
+			System.out.println("   Búsqueda por nombre: "
+					+ servicioAdHoc.buscarRestaurantes("Prueba", null, null, null).size() + " resultado(s)");
 
 			try {
 				servicio.recuperarRestaurante("id-inexistente");

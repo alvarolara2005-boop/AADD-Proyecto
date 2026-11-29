@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:p="http://primefaces.org/ui"
+	xmlns:f="http://xmlns.jcp.org/jsf/core">
+<h:head>
+	<title>TricliniUM - Acceso</title>
+</h:head>
+<h:body>
+	<div style="text-align: center; margin-top: 50px;">
+		<h1>Bienvenido a TricliniUM</h1>
+		<h:form>
+			<p:panel header="Acceso a la plataforma"
+				style="width: 400px; margin: 0 auto;">
+				<p:outputLabel for="usuario" value="Nombre de usuario:" />
+				<p:inputText id="usuario" value="#{sesionBean.usuario}"
+					required="true" />
+
+				<p:outputLabel for="rol" value="Selecciona tu rol:" />
+				<p:selectOneRadio id="rol" value="#{sesionBean.rol}"
+					layout="responsive" columns="2" required="true">
+					<f:selectItem itemLabel="Propietario" itemValue="propietario" />
+					<f:selectItem itemLabel="Cliente" itemValue="cliente" />
+				</p:selectOneRadio>
+
+				<br />
+				<p:commandButton value="Entrar" action="#{sesionBean.login}"
+					update="@form" icon="pi pi-sign-in" />
+			</p:panel>
+		</h:form>
+	</div>
+</h:body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:p="http://primefaces.org/ui"
+	xmlns:f="http://xmlns.jcp.org/jsf/core">
+<h:head>
+	<title>TricliniUM - Dashboard</title>
+</h:head>
+<h:body>
+	<h:form>
+		<p:menubar>
+			<p:submenu label="Opciones">
+				<p:menuitem value="Cerrar Sesión" action="#{sesionBean.logout}"
+					icon="pi pi-power-off" />
+			</p:submenu>
+			<p:submenu label="Perfil" style="margin-left: auto;">
+				<p:menuitem
+					value="Usuario: #{sesionBean.usuario} (#{sesionBean.rol})"
+					disabled="true" />
+			</p:submenu>
+		</p:menubar>
+	</h:form>
+
+	<div style="padding: 20px;">
+		<h2>Bienvenido, #{sesionBean.usuario}</h2>
+
+		<!-- VISTA PROPIETARIO -->
+		<h:panelGroup rendered="#{sesionBean.propietario}">
+			<h:form>
+				<p:accordionPanel>
+					<p:tab title="Mis Restaurantes">
+						<p:commandButton value="Cargar mis restaurantes"
+							action="#{restauranteWebBean.cargarMisRestaurantes}"
+							update="tablaMisRest" />
+						<p:dataTable id="tablaMisRest" var="rest"
+							value="#{restauranteWebBean.misRestaurantes}">
+							<p:column headerText="ID">
+								<h:outputText value="#{rest.id}" />
+							</p:column>
+							<p:column headerText="Nombre">
+								<h:outputText value="#{rest.nombre}" />
+							</p:column>
+							<p:column headerText="Dirección">
+								<h:outputText value="#{rest.direccion}" />
+							</p:column>
+							<p:column headerText="Cocina">
+								<h:outputText value="#{rest.tipoCocina}" />
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+
+					<p:tab title="Crear Restaurante">
+						<h:panelGrid columns="2">
+							<p:outputLabel value="Nombre:" />
+							<p:inputText
+								value="#{restauranteWebBean.nuevoRestaurante.nombre}" />
+							<p:outputLabel value="Teléfono:" />
+							<p:inputText
+								value="#{restauranteWebBean.nuevoRestaurante.telefono}" />
+							<p:outputLabel value="Dirección:" />
+							<p:inputText
+								value="#{restauranteWebBean.nuevoRestaurante.direccion}" />
+							<p:outputLabel value="Tipo Cocina:" />
+							<p:selectOneMenu
+								value="#{restauranteWebBean.nuevoRestaurante.tipoCocina}">
+								<f:selectItems value="#{restauranteWebBean.tiposCocina}"
+									var="tipo" itemLabel="#{tipo}" itemValue="#{tipo}" />
+							</p:selectOneMenu>
+							<p:outputLabel value="Descripción:" />
+							<p:inputTextarea
+								value="#{restauranteWebBean.nuevoRestaurante.descripcion}" />
+							<p:outputLabel value="Horario:" />
+							<p:inputText
+								value="#{restauranteWebBean.nuevoRestaurante.horario}" />
+							<p:outputLabel value="Latitud:" />
+							<p:inputText
+								value="#{restauranteWebBean.nuevoRestaurante.latitud}" />
+							<p:outputLabel value="Longitud:" />
+							<p:inputText
+								value="#{restauranteWebBean.nuevoRestaurante.longitud}" />
+						</h:panelGrid>
+						<p:commandButton value="Crear Restaurante"
+							action="#{restauranteWebBean.crearRestaurante}" update="@form" />
+					</p:tab>
+
+					<p:tab title="Añadir Plato">
+						<h:panelGrid columns="2">
+							<p:outputLabel value="ID del Restaurante:" />
+							<p:inputText
+								value="#{restauranteWebBean.restauranteSeleccionadoId}" />
+							<p:outputLabel value="Nombre Plato:" />
+							<p:inputText value="#{restauranteWebBean.nuevoPlato.nombre}" />
+							<p:outputLabel value="Precio:" />
+							<p:inputNumber value="#{restauranteWebBean.nuevoPlato.precio}" />
+							<p:outputLabel value="Categoría:" />
+							<p:inputText value="#{restauranteWebBean.nuevoPlato.categoria}" />
+							<p:outputLabel value="Descripción:" />
+							<p:inputTextarea
+								value="#{restauranteWebBean.nuevoPlato.descripcion}" />
+						</h:panelGrid>
+						<p:commandButton value="Añadir Plato"
+							action="#{restauranteWebBean.añadirPlato}" update="@form" />
+					</p:tab>
+				</p:accordionPanel>
+			</h:form>
+		</h:panelGroup>
+
+		<!-- VISTA CLIENTE -->
+		<h:panelGroup rendered="#{sesionBean.cliente}">
+			<h:form>
+				<p:accordionPanel>
+					<p:tab title="Buscar Restaurantes">
+						<p:panelGrid columns="4" layout="grid">
+							<p:outputLabel value="Texto (Nombre):" />
+							<p:inputText value="#{restauranteWebBean.busquedaTexto}" />
+							<p:outputLabel value="Cocina:" />
+							<p:selectOneMenu value="#{restauranteWebBean.busquedaTipoCocina}">
+								<f:selectItem itemLabel="Cualquiera" itemValue="#{null}"
+									noSelectionOption="true" />
+								<f:selectItems value="#{restauranteWebBean.tiposCocina}"
+									var="tipo" itemLabel="#{tipo}" itemValue="#{tipo}" />
+							</p:selectOneMenu>
+							<p:outputLabel value="Precio Medio Máx:" />
+							<p:inputNumber value="#{restauranteWebBean.busquedaPrecioMax}" />
+						</p:panelGrid>
+						<p:commandButton value="Buscar"
+							action="#{restauranteWebBean.buscarRestaurantes}"
+							update="tablaRest" icon="pi pi-search" />
+
+						<p:dataTable id="tablaRest" var="res"
+							value="#{restauranteWebBean.resultadosBusqueda}">
+							<p:column headerText="ID">
+								<h:outputText value="#{res.id}" />
+							</p:column>
+							<p:column headerText="Nombre">
+								<h:outputText value="#{res.nombre}" />
+							</p:column>
+							<p:column headerText="Cocina">
+								<h:outputText value="#{res.tipoCocina}" />
+							</p:column>
+							<p:column headerText="Dirección">
+								<h:outputText value="#{res.direccion}" />
+							</p:column>
+							<p:column headerText="Precio Medio">
+								<h:outputText
+									value="#{res.precioMedio lt 0 ? 'N/A' : res.precioMedio}" />
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+
+					<p:tab title="Buscar Platos">
+						<p:panelGrid columns="2">
+							<p:outputLabel value="Selecciona Restaurante:" />
+							<p:selectOneMenu
+								value="#{restauranteWebBean.restauranteSeleccionadoId}"
+								style="width: 100%">
+								<p:ajax event="change" update="@this" />
+								<f:selectItem itemLabel="-- Elige un restaurante --"
+									itemValue="" />
+								<f:selectItems
+									value="#{restauranteWebBean.listaRestaurantesDisponibles}"
+									var="rest" itemLabel="#{rest.nombre} - #{rest.direccion}"
+									itemValue="#{rest.id}" />
+							</p:selectOneMenu>
+							<p:outputLabel value="Filtro Texto:" />
+							<p:inputText value="#{restauranteWebBean.filtroTextoPlato}" />
+							<p:outputLabel value="Categoría:" />
+							<p:inputText value="#{restauranteWebBean.filtroCategoriaPlato}" />
+							<p:outputLabel value="Precio Máximo:" />
+							<p:inputNumber value="#{restauranteWebBean.filtroPrecioMaxPlato}" />
+						</p:panelGrid>
+						<p:commandButton value="Buscar Platos"
+							action="#{restauranteWebBean.buscarPlatos}" update="tablaPlatos"
+							icon="pi pi-search" />
+
+						<p:dataTable id="tablaPlatos" var="plato"
+							value="#{restauranteWebBean.resultadosPlatos}">
+							<p:column headerText="ID">
+								<h:outputText value="#{plato.id}" />
+							</p:column>
+							<p:column headerText="Nombre">
+								<h:outputText value="#{plato.nombre}" />
+							</p:column>
+							<p:column headerText="Descripción">
+								<h:outputText value="#{plato.descripcion}" />
+							</p:column>
+							<p:column headerText="Precio">
+								<h:outputText value="#{plato.precio}" />
+							</p:column>
+							<p:column headerText="Categoría">
+								<h:outputText value="#{plato.categoria}" />
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+				</p:accordionPanel>
+			</h:form>
+		</h:panelGroup>
+	</div>
+</h:body>
+</html>

@@ -1,6 +1,10 @@
 package modelo;
 
 import javax.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -29,9 +33,12 @@ public class Restaurante {
 
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "puntos_interes", joinColumns = @JoinColumn(name = "restaurante_id"))
-	private Set<PuntoInteres> puntosInteres = new HashSet<>();
+	@OrderBy("distancia ASC")
+	@Fetch(FetchMode.SUBSELECT)
+	private List<PuntoInteres> puntosInteres = new ArrayList<>();
 
 	@OneToMany(mappedBy = "restaurante", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+	@Fetch(FetchMode.SUBSELECT)
 	private Set<Plato> carta = new HashSet<>();
 
 	public Restaurante() {
@@ -59,7 +66,6 @@ public class Restaurante {
 		return enCarta.stream().mapToDouble(Plato::getPrecio).average().orElse(-1);
 	}
 
-	// Getters/setters
 	public String getId() {
 		return id;
 	}
@@ -140,11 +146,11 @@ public class Restaurante {
 		this.horario = h;
 	}
 
-	public Set<PuntoInteres> getPuntosInteres() {
+	public List<PuntoInteres> getPuntosInteres() {
 		return puntosInteres;
 	}
 
-	public void setPuntosInteres(Set<PuntoInteres> p) {
+	public void setPuntosInteres(List<PuntoInteres> p) {
 		this.puntosInteres = p;
 	}
 

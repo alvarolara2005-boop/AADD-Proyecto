@@ -2,140 +2,67 @@ package repositorio;
 
 import modelo.Restaurante;
 
-import javax.persistence.*;
+import javax.persistence.EntityManager;
+import javax.persistence.TypedQuery;
 import java.util.List;
-import java.util.stream.Collectors;
 
-public class RepositorioRestaurantesJPA implements RepositorioRestaurantes {
-
-	private EntityManagerFactory emf;
+public class RepositorioRestaurantesJPA extends AbstractRepositorioJPA<Restaurante, String>
+		implements RepositorioRestaurantes {
 
 	public RepositorioRestaurantesJPA() {
-		this.emf = Persistence.createEntityManagerFactory("tricliniumPU");
-	}
-
-	private EntityManager getEM() {
-		return emf.createEntityManager();
+		super(Restaurante.class);
 	}
 
 	@Override
-	public String add(Restaurante r) throws RepositorioException {
-		EntityManager em = getEM();
-		try {
-			em.getTransaction().begin();
-			em.persist(r);
-			em.getTransaction().commit();
-			return r.getId();
-		} catch (Exception e) {
-			if (em.getTransaction().isActive())
-				em.getTransaction().rollback();
-			throw new RepositorioException("Error al añadir restaurante", e);
-		} finally {
-			em.close();
-		}
-	}
-
-	@Override
-	public void update(Restaurante r) throws RepositorioException {
-		EntityManager em = getEM();
-		try {
-			em.getTransaction().begin();
-			em.merge(r);
-			em.getTransaction().commit();
-		} catch (Exception e) {
-			if (em.getTransaction().isActive())
-				em.getTransaction().rollback();
-			throw new RepositorioException("Error al actualizar", e);
-		} finally {
-			em.close();
-		}
-	}
-
-	@Override
-	public void delete(Restaurante r) throws RepositorioException {
-		EntityManager em = getEM();
-		try {
-			em.getTransaction().begin();
-			Restaurante managed = em.find(Restaurante.class, r.getId());
-			if (managed != null)
-				em.remove(managed);
-			em.getTransaction().commit();
-		} catch (Exception e) {
-			if (em.getTransaction().isActive())
-				em.getTransaction().rollback();
-			throw new RepositorioException("Error al eliminar", e);
-		} finally {
-			em.close();
-		}
-	}
-
-	@Override
-	public Restaurante getById(String id) throws RepositorioException {
-		EntityManager em = getEM();
-		try {
-			Restaurante r = em.find(Restaurante.class, id);
-			if (r == null)
-				throw new RepositorioException("Restaurante no encontrado: " + id);
-			// Forzar inicialización
-			r.getPuntosInteres().size();
-			r.getCarta().size();
-			return r;
-		} finally {
-			em.close();
-		}
+	protected String getId(Restaurante r) {
+		return r.getId();
 	}
 
 	@Override
 	public List<Restaurante> getAll() throws RepositorioException {
-		EntityManager em = getEM();
-		try {
-			List<Restaurante> lista = em.createQuery("SELECT DISTINCT r FROM Restaurante r", Restaurante.class)
-					.getResultList();
-			lista.forEach(r -> {
-				r.getPuntosInteres().size();
-				r.getCarta().size();
-			});
-			return lista;
-		} finally {
-			em.close();
-		}
+		return ejecutarConsulta("SELECT DISTINCT r FROM Restaurante r", null, null);
 	}
 
 	@Override
 	public List<Restaurante> getByNombre(String nombre) throws RepositorioException {
-		return getAll().stream().filter(r -> r.getNombre().toLowerCase().contains(nombre.toLowerCase()))
-				.collect(Collectors.toList());
+		return ejecutarConsulta("SELECT r FROM Restaurante r WHERE LOWER(r.nombre) LIKE :n", "n",
+				"%" + nombre.toLowerCase() + "%");
 	}
 
 	@Override
 	public List<Restaurante> getByTipoCocina(String tipo) throws RepositorioException {
-		return getAll().stream().filter(r -> r.getTipoCocina().name().equalsIgnoreCase(tipo))
-				.collect(Collectors.toList());
-	}
-
-	@Override
-	public List<Restaurante> getByPrecioMedioMax(double precioMax) throws RepositorioException {
-		return getAll().stream().filter(r -> {
-			double pm = r.getPrecioMedio();
-			return pm >= 0 && pm <= precioMax;
-		}).collect(Collectors.toList());
+		return ejecutarConsulta("SELECT r FROM Restaurante r WHERE UPPER(r.tipoCocina) = UPPER(:t)", "t", tipo);
 	}
 
 	@Override
 	public List<Restaurante> getByDireccion(String direccion) throws RepositorioException {
-		return getAll().stream().filter(r -> r.getDireccion().toLowerCase().contains(direccion.toLowerCase()))
-				.collect(Collectors.toList());
-	}
-	
-	@Override
-	public List<Restaurante> getByPropietario(String propietario) throws RepositorioException {
-	    return getAll().stream()
-	            .filter(r -> r.getPropietario().equalsIgnoreCase(propietario))
-	            .collect(Collectors.toList());
+		return ejecutarConsulta("SELECT r FROM Restaurante r WHERE LOWER(r.direccion) LIKE :d", "d",
+				"%" + direccion.toLowerCase() + "%");
 	}
 
-	public void close() {
-		if (emf != null && emf.isOpen())
-			emf.close();
+	@Override
+	public List<Restaurante> getByPropietario(String propietario) throws RepositorioException {
+		return ejecutarConsulta("SELECT r FROM Restaurante r WHERE LOWER(r.propietario) = LOWER(:p)", "p", propietario);
+	}
+
+	/**
+	 * El precio medio no es una columna persistida (se calcula en memoria a partir
+	 * de la carta). Para poder filtrar en JPQL usamos una subconsulta con AVG. Los
+	 * restaurantes sin platos en carta no cumplen el filtro (precio medio < 0).
+	 */
+	@Override
+	public List<Restaurante> getByPrecioMedioMax(double precioMax) throws RepositorioException {
+		EntityManager em = getEM();
+		try {
+			TypedQuery<Restaurante> q = em.createQuery(
+					"SELECT r FROM Restaurante r " + "WHERE (SELECT AVG(p.precio) FROM Plato p "
+							+ "       WHERE p.restaurante = r AND p.enCarta = true) <= :max "
+							+ "AND EXISTS (SELECT p2 FROM Plato p2 WHERE p2.restaurante = r AND p2.enCarta = true)",
+					Restaurante.class);
+			q.setParameter("max", precioMax);
+			return q.getResultList();
+		} finally {
+			em.close();
+		}
 	}
 }
