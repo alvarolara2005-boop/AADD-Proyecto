@@ -1,34 +1,39 @@
 # TricliniUM — Gestión y promoción de restaurantes
 
-Proyecto desarrollado para la asignatura **AADD**. Implementa el servicio `ServicioRestaurantes` para la gestión de restaurantes, su oferta gastronómica y la consulta por parte de los clientes, incluyendo la integración con una API externa para obtener puntos de interés cercanos.
+Proyecto desarrollado para la asignatura **AADD**. Implementa el servicio `ServicioRestaurantes` para la gestión de restaurantes, su oferta gastronómica y la consulta por parte de los clientes. Incluye persistencia con JPA, integración con GeoNames y una capa web desarrollada con JSF, Facelets y PrimeFaces.
 
-## 👥 Autores
-- **Álvaro Lara Lara** (Usuario GitHub: alvarolara2005boop)
-- **Víctor Manuel Pérez Castillo** (Usuario GitHub: victorpc64)
+## Autores
 
-## 🛠️ Tecnologías utilizadas
+- **Álvaro Lara Lara** — GitHub: `alvarolara2005boop`
+- **Víctor Manuel Pérez Castillo** — GitHub: `victorpc64`
+
+## Tecnologías
+
 | Capa | Tecnología |
 |---|---|
 | Lenguaje | Java 11 |
-| Build | Maven 3.6+ |
+| Gestión de dependencias y construcción | Maven 3.6+ |
 | Persistencia | JPA 2.2 + Hibernate 5.6 |
 | Base de datos | MySQL 8 |
-| API externa | GeoNames `findNearbyWikipedia` (procesado con **DOM XML**) |
-| Capa web | JSF 2.3 (Mojarra) + PrimeFaces 10 |
-| Servidor | Apache Tomcat 9 (o similar compatible con Servlet 3.1) |
+| API externa | GeoNames `findNearbyWikipedia`, procesada mediante DOM XML |
+| Presentación web | JSF 2.3 (Mojarra), Facelets y PrimeFaces 10 |
+| Servidor web | Apache Tomcat 9 o compatible con Servlet 3.1 |
 
-## ⚙️ Requisitos previos
+## Requisitos previos
 
-Antes de ejecutar el proyecto, asegúrate de tener instalado y configurado:
-1. **Java JDK 11** o superior.
-2. **Maven 3.6+**.
-3. **MySQL Server 8** en ejecución en el puerto `3306`.
-4. Una cuenta de **GeoNames** con el webservice gratuito habilitado.
+Antes de compilar y ejecutar el proyecto, se necesita:
 
-## 🚀 Configuración y Ejecución
+1. JDK 11.
+2. Maven 3.6 o superior.
+3. MySQL Server 8 en ejecución.
+4. Una cuenta de GeoNames con el servicio web habilitado.
+5. Un servidor compatible con la aplicación web, por ejemplo Apache Tomcat 9.
 
-### 1. Base de Datos (MySQL 8)
-Abre MySQL Workbench o tu cliente de consola y crea la base de datos con el nombre exigido por el enunciado (ajusta los apellidos):
+## Configuración y ejecución
+
+### 1. Crear la base de datos
+
+Crea el esquema requerido por el proyecto:
 
 ```sql
 CREATE DATABASE tricliniumLaraLara
@@ -36,95 +41,100 @@ CREATE DATABASE tricliniumLaraLara
     COLLATE utf8mb4_unicode_ci;
 ```
 
-### 2. Configuración de JPA
-Edita el archivo src/main/resources/META-INF/persistence.xml para indicar tus credenciales de MySQL:
+### 2. Configurar la conexión JPA
+
+Edita `src/main/resources/META-INF/persistence.xml` y configura la URL, el usuario y la contraseña de MySQL según tu entorno. Por ejemplo:
 
 ```xml
-<property name="javax.persistence.jdbc.url" 
+<property name="javax.persistence.jdbc.url"
           value="jdbc:mysql://localhost:3306/tricliniumLaraLara?useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true"/>
-<property name="javax.persistence.jdbc.user" value="root"/>
-<property name="javax.persistence.jdbc.password" value="FacultadInfo12"/>
+<property name="javax.persistence.jdbc.user" value="TU_USUARIO"/>
+<property name="javax.persistence.jdbc.password" value="TU_CONTRASEÑA"/>
 ```
 
-### 3. Cuenta GeoNames
-Para que funcione la asignación de puntos de interés, la cuenta debe tener habilitado el webservice gratuito:
-```java
-private static final String GEONAMES_USER = "alvaro.laral";
+**Seguridad:** no guardes contraseñas reales en el repositorio. Utiliza credenciales locales y, si alguna contraseña real se ha publicado en un commit o archivo compartido, cámbiala.
+
+### 3. Configurar GeoNames
+
+Configura el nombre de usuario de GeoNames utilizado por el cliente de la API en el punto de configuración correspondiente del proyecto. La cuenta debe tener habilitado el servicio web gratuito. No es necesario utilizar una cuenta personal concreta: cada entorno debe indicar sus propias credenciales.
+
+La integración utiliza la operación `findNearbyWikipedia` y procesa la respuesta XML mediante la API DOM de Java.
+
+### 4. Compilar y desplegar
+
+Desde el directorio del proyecto, ejecuta:
+
+```bash
+mvn clean package
 ```
 
-### 🧭 Uso de la aplicación web
-- Acceso: en index.xhtml, introduce un nombre de usuario y selecciona rol (Propietario o Cliente). El rol determina las funcionalidades disponibles.
+Despliega el WAR generado en el servidor compatible (por ejemplo, Tomcat 9) y arranca el servidor. Accede a la aplicación desde la dirección y el contexto configurados en el despliegue. La ruta concreta puede variar según la configuración del servidor.
 
-- Rol Propietario:
+## Uso de la aplicación web
 
-Mis Restaurantes: lista los restaurantes cuyo propietario coincide con el usuario.
+La capa de presentación del ejercicio 2 está formada por `index.xhtml` y `dashboard.xhtml`.
 
-Crear Restaurante: formulario completo; el sistema asigna el propietario actual.
+### Acceso
 
-Añadir Plato: da de alta un plato en la carta de un restaurante por su ID.
+En `index.xhtml`, introduce un nombre de usuario y selecciona uno de los dos roles disponibles: **Propietario** o **Cliente**. El acceso es una simulación de inicio de sesión: identifica el usuario y el perfil, pero no utiliza contraseña.
 
-- Rol Cliente:
+### Rol Propietario
 
-Buscar Restaurantes: filtros por texto (nombre), tipo de cocina y precio medio máximo.
+- **Mis Restaurantes:** consulta los restaurantes cuyo propietario coincide con el nombre de usuario de la sesión.
+- **Crear Restaurante:** registra un restaurante con sus datos de identificación, contacto, ubicación, descripción, horario y tipo de cocina. El usuario actual queda asociado como propietario.
+- **Añadir Plato:** registra un plato en la carta de un restaurante a partir de su identificador, indicando nombre, precio, categoría y descripción.
 
-Buscar Platos: selecciona un restaurante y filtra por texto, categoría y precio máximo.
+### Rol Cliente
 
-Cerrar sesión: menú superior → Opciones → Cerrar Sesión. Es obligatorio cerrar sesión para cambiar de rol.
+- **Buscar Restaurantes:** permite filtrar por texto (nombre y/o dirección), tipo de cocina y precio medio máximo.
+- **Buscar Platos:** permite consultar la carta de un restaurante mediante su ID y filtrar los platos por texto (nombre y/o descripción), categoría y precio máximo.
 
-### Estructura del proyecto
+### Cerrar sesión
+
+En el menú superior, selecciona **Opciones → Cerrar Sesión**. Para cambiar de rol hay que cerrar la sesión e iniciar otra seleccionando el nuevo perfil.
+
+Para obtener instrucciones detalladas y capturas de las pantallas, consulta [`docs/Manual_de_Usuario.md`](docs/Manual_de_Usuario.md).
+
+## Estructura principal del proyecto
+
 ```text
 tricliniumLaraLara/
 ├── pom.xml
 └── src/
-    ├── main/
-    │   ├── java/
-    │   │   ├── modelo/         # Entidades (Restaurante, Plato, PuntoInteres, TipoCocina)
-    │   │   ├── repositorio/    # Interfaces + implementaciones AdHoc y JPA
-    │   │   ├── fuentes/        # Cliente GeoNames (FuentePuntosInteresGeoNames)
-    │   │   ├── servicio/       # Lógica de negocio (ServicioRestaurantes)
-    │   │   ├── web/            # Managed Beans JSF (SesionBean, RestauranteWebBean)
-    │   │   └── test/           # Programa de pruebas
-    │   └── resources/
-    │       └── META-INF/
-    │           └── persistence.xml
-    └── main/webapp/
-        ├── index.xhtml
-        ├── dashboard.xhtml
-        └── WEB-INF/
-            └── web.xml
-``` 
-### Decisiones de diseño aplicadas
-Inversión de Dependencias (DIP): ServicioRestaurantesImpl depende de las interfaces RepositorioRestaurantes, RepositorioPlatos y FuentePuntosInteres, recibidas por constructor. No conoce implementaciones concretas.
+    └── main/
+        ├── java/
+        │   ├── modelo/
+        │   ├── repositorio/
+        │   ├── fuentes/
+        │   ├── servicio/
+        │   └── web/
+        ├── resources/
+        │   └── META-INF/
+        │       └── persistence.xml
+        └── webapp/
+            ├── index.xhtml
+            ├── dashboard.xhtml
+            └── WEB-INF/
+                └── web.xml
+```
 
-Patrón Repositorio: interfaces que abstraen el acceso a datos y permiten intercambiar la fuente de persistencia sin tocar la lógica de negocio.
+Los paquetes principales separan el modelo, el acceso a datos, la integración externa, la lógica de negocio y la capa web.
 
-Repositorio AdHoc: implementación en memoria (HashMap) para pruebas rápidas y aislamiento de la BD.
+## Decisiones de diseño
 
-Patrón Servicio: ServicioRestaurantesImpl actúa como fachada que orquesta repositorios y fuente externa, aplicando validaciones y reglas de negocio.
+- **Inversión de dependencias (DIP):** `ServicioRestaurantesImpl` depende de abstracciones de repositorios y de la fuente de puntos de interés, en lugar de acoplar la lógica de negocio a implementaciones concretas.
+- **Patrón Repositorio:** abstrae el acceso a los datos y separa la persistencia de la lógica de negocio.
+- **Repositorio AdHoc:** proporciona una implementación alternativa en memoria para pruebas y aislamiento de la base de datos.
+- **Patrón Servicio:** `ServicioRestaurantesImpl` coordina repositorios y la fuente externa, y aplica las reglas y validaciones del dominio.
+- **Capa de presentación:** los beans JSF gestionan la interacción y delegan la lógica de negocio en el servicio. La sesión mantiene el usuario y el rol; las vistas Facelets utilizan componentes PrimeFaces para formularios, navegación y tablas.
+- **Control de errores:** las operaciones del servicio validan sus parámetros y condiciones de ejecución, comunicando los incumplimientos mediante excepciones.
 
-Integración con API externa: se usa DocumentBuilderFactory (API DOM de Java) para procesar el XML de GeoNames, sin librerías de parseo de terceros. Se desactiva disallow-doctype-decl para prevenir XXE.
+## Funcionalidad del servicio y pruebas
 
-Persistencia JPA 2.2: entidades Restaurante, Plato (relación @OneToMany con cascade=ALL y orphanRemoval) y PuntoInteres (@Embeddable dentro de @ElementCollection).
+El servicio contempla operaciones de alta, modificación y recuperación de restaurantes y platos; asignación de puntos de interés; inclusión y exclusión de platos de la carta; recuperación de platos excluidos; búsqueda de restaurantes y consulta filtrada de cartas.
 
-Control de errores: todas las operaciones validan parámetros (max > 0, IDs existentes, etc.) y lanzan IllegalArgumentException o RepositorioException sin modificar los datos almacenados.
+El proyecto incluye un programa de pruebas del servicio que, según la implementación existente, permite comprobar operaciones funcionales y casos de error. Para ejecutarlo, utiliza la clase principal de pruebas incluida en el proyecto y la configuración de ejecución correspondiente al IDE o a Maven.
 
-Capa web: managed beans con @ViewScoped / @SessionScoped, navegación con faces-redirect=true, y uso intensivo de componentes PrimeFaces (p:accordionPanel, p:dataTable, p:menubar, p:commandButton, p:selectOneMenu…).
+## Documentación
 
-## Pruebas incluidas
-El programa principal (test.Programa) ejecuta una batería de pruebas que cubre:
-
-- Alta de restaurantes y platos.
-
-- Asignación de puntos de interés mediante GeoNames.
-
-- Modificación de datos (restaurantes y platos).
-
-- Inclusión/exclusión de platos de la carta.
-
-- Búsqueda de restaurantes con múltiples filtros combinados.
-
-- Filtrado de la carta por precio, categoría y texto.
-
-- Casos de error: IDs inexistentes, parámetros inválidos (max <= 0), etc.
-
-
+- [Manual de usuario del ejercicio 2](docs/Manual_de_Usuario.md): acceso, funcionalidades de propietario y cliente, cierre de sesión y capturas de la interfaz.
