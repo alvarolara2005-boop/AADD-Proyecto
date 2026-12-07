@@ -27,6 +27,8 @@ public class ServicioRestaurantesImpl implements ServicioRestaurantes {
 	}
 
 	private void validarCoordenadas(double lat, double lng) {
+		if (Double.isNaN(lat) || Double.isNaN(lng))
+			throw new IllegalArgumentException("Las coordenadas no pueden ser NaN");
 		if (lat < -90 || lat > 90)
 			throw new IllegalArgumentException("Latitud fuera de rango [-90, 90]: " + lat);
 		if (lng < -180 || lng > 180)
@@ -34,6 +36,8 @@ public class ServicioRestaurantesImpl implements ServicioRestaurantes {
 	}
 
 	private void validarPrecio(double precio) {
+		if (Double.isNaN(precio) || Double.isInfinite(precio))
+			throw new IllegalArgumentException("El precio no es un número válido: " + precio);
 		if (precio < 0)
 			throw new IllegalArgumentException("El precio no puede ser negativo: " + precio);
 	}
@@ -196,21 +200,11 @@ public class ServicioRestaurantesImpl implements ServicioRestaurantes {
 		if (precioMax != null && precioMax < 0)
 			throw new IllegalArgumentException("precioMax no puede ser negativo");
 
-		// Delegamos la búsqueda en JPQL al repositorio cuando hay filtro simple,
-		// y combinamos en memoria solo cuando hay varios criterios simultáneos.
-		List<Restaurante> todos = repoRestaurantes.getAll();
+		// Delegamos en el repositorio: JPQL en JPA, streams en AdHoc.
+		List<Restaurante> encontrados = repoRestaurantes.buscar(nombre, tipoCocina, precioMax, direccion);
 
-		return todos.stream().filter(r -> nombre == null || r.getNombre().toLowerCase().contains(nombre.toLowerCase()))
-				.filter(r -> tipoCocina == null || r.getTipoCocina().name().equalsIgnoreCase(tipoCocina))
-				.filter(r -> direccion == null || r.getDireccion().toLowerCase().contains(direccion.toLowerCase()))
-				.filter(r -> {
-					if (precioMax == null)
-						return true;
-					double pm = r.getPrecioMedio();
-					return pm >= 0 && pm <= precioMax;
-				}).map(r -> new RestauranteResumen(r.getId(), r.getNombre(), r.getTipoCocina(), r.getDireccion(),
-						r.getPrecioMedio()))
-				.collect(Collectors.toList());
+		return encontrados.stream().map(r -> new RestauranteResumen(r.getId(), r.getNombre(), r.getTipoCocina(),
+				r.getDireccion(), r.getPrecioMedio())).collect(Collectors.toList());
 	}
 
 	@Override
@@ -229,7 +223,7 @@ public class ServicioRestaurantesImpl implements ServicioRestaurantes {
 				.filter(p -> precioMax == null || p.getPrecio() <= precioMax)
 				.filter(p -> catFiltro == null || p.getCategoria().equalsIgnoreCase(catFiltro))
 				.filter(p -> textoFiltro == null || p.getNombre().toLowerCase().contains(textoFiltro)
-						|| p.getDescripcion().toLowerCase().contains(textoFiltro))
+						|| (p.getDescripcion() != null && p.getDescripcion().toLowerCase().contains(textoFiltro)))
 				.collect(Collectors.toList());
 	}
 

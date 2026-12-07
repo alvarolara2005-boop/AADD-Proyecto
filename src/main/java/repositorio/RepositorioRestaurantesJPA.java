@@ -46,9 +46,9 @@ public class RepositorioRestaurantesJPA extends AbstractRepositorioJPA<Restauran
 	}
 
 	/**
-	 * El precio medio no es una columna persistida (se calcula en memoria a partir
-	 * de la carta). Para poder filtrar en JPQL usamos una subconsulta con AVG. Los
-	 * restaurantes sin platos en carta no cumplen el filtro (precio medio < 0).
+	 * El precio medio no es una columna persistida (se calcula a partir de la
+	 * carta). Para filtrar en JPQL usamos una subconsulta con AVG. Los restaurantes
+	 * sin platos en carta no cumplen el filtro.
 	 */
 	@Override
 	public List<Restaurante> getByPrecioMedioMax(double precioMax) throws RepositorioException {
@@ -60,6 +60,55 @@ public class RepositorioRestaurantesJPA extends AbstractRepositorioJPA<Restauran
 							+ "AND EXISTS (SELECT p2 FROM Plato p2 WHERE p2.restaurante = r AND p2.enCarta = true)",
 					Restaurante.class);
 			q.setParameter("max", precioMax);
+			return q.getResultList();
+		} finally {
+			em.close();
+		}
+	}
+
+	/**
+	 * Búsqueda combinada mediante JPQL dinámica. Solo se añaden cláusulas para los
+	 * criterios no nulos, de modo que todos los parámetros son opcionales.
+	 */
+	@Override
+	public List<Restaurante> buscar(String nombre, String tipoCocina, Double precioMax, String direccion)
+			throws RepositorioException {
+
+		EntityManager em = getEM();
+		try {
+			StringBuilder jpql = new StringBuilder("SELECT DISTINCT r FROM Restaurante r WHERE 1=1");
+
+			if (nombre != null && !nombre.trim().isEmpty()) {
+				jpql.append(" AND LOWER(r.nombre) LIKE :nombre");
+			}
+			if (direccion != null && !direccion.trim().isEmpty()) {
+				jpql.append(" AND LOWER(r.direccion) LIKE :direccion");
+			}
+			if (tipoCocina != null && !tipoCocina.trim().isEmpty()) {
+				jpql.append(" AND UPPER(r.tipoCocina) = UPPER(:tipoCocina)");
+			}
+			if (precioMax != null) {
+				jpql.append(" AND (SELECT AVG(p.precio) FROM Plato p ")
+						.append("      WHERE p.restaurante = r AND p.enCarta = true) <= :precioMax")
+						.append(" AND EXISTS (SELECT p2 FROM Plato p2 ")
+						.append("             WHERE p2.restaurante = r AND p2.enCarta = true)");
+			}
+
+			TypedQuery<Restaurante> q = em.createQuery(jpql.toString(), Restaurante.class);
+
+			if (nombre != null && !nombre.trim().isEmpty()) {
+				q.setParameter("nombre", "%" + nombre.toLowerCase() + "%");
+			}
+			if (direccion != null && !direccion.trim().isEmpty()) {
+				q.setParameter("direccion", "%" + direccion.toLowerCase() + "%");
+			}
+			if (tipoCocina != null && !tipoCocina.trim().isEmpty()) {
+				q.setParameter("tipoCocina", tipoCocina);
+			}
+			if (precioMax != null) {
+				q.setParameter("precioMax", precioMax);
+			}
+
 			return q.getResultList();
 		} finally {
 			em.close();

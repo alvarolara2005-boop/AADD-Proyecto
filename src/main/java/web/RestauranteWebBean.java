@@ -10,6 +10,7 @@ import repositorio.*;
 import fuentes.FuentePuntosInteresGeoNames;
 
 import javax.annotation.PostConstruct;
+import javax.annotation.PreDestroy;
 import javax.faces.application.FacesMessage;
 import javax.faces.bean.ManagedBean;
 import javax.faces.bean.ManagedProperty;
@@ -23,11 +24,14 @@ import java.util.List;
 @ViewScoped
 public class RestauranteWebBean implements Serializable {
 
+	private static final long serialVersionUID = 1L;
+
 	// Inyección del Bean de Sesión
 	@ManagedProperty(value = "#{sesionBean}")
 	private SesionBean sesionBean;
 
-	// Instanciamos el servicio usando JPA (Ejercicio 1)
+	// Servicio y repositorio (JPA)
+	private RepositorioRestaurantes repoRestaurantes;
 	private ServicioRestaurantes servicio;
 
 	// Propiedades para las vistas
@@ -53,11 +57,15 @@ public class RestauranteWebBean implements Serializable {
 	@PostConstruct
 	public void init() {
 		// Inicializamos el servicio con las implementaciones JPA del Ejercicio 1
-		RepositorioRestaurantes rr = new RepositorioRestaurantesJPA();
-		RepositorioPlatos rp = new RepositorioPlatosJPA();
-		// Usamos una fuente dummy si no queremos saturar GeoNames en la web,
-		// o la real si tienes la cuenta activa.
-		servicio = new ServicioRestaurantesImpl(rr, new FuentePuntosInteresGeoNames("alvaro.laral"));
+		repoRestaurantes = new RepositorioRestaurantesJPA();
+		servicio = new ServicioRestaurantesImpl(repoRestaurantes, new FuentePuntosInteresGeoNames("alvaro.laral"));
+	}
+
+	@PreDestroy
+	public void destroy() {
+		if (repoRestaurantes != null) {
+			repoRestaurantes.close();
+		}
 	}
 
 	// --- MÉTODOS DEL PROPIETARIO ---
